@@ -1,0 +1,114 @@
+---
+import { Avatar } from "../components/Avatar"
+import BaseLayout from "../layouts/BaseLayout.astro"
+import PageHeader from "../components/PageHeader.astro"
+import PageFooter from "../components/PageFooter.astro"
+import PageMissing from "../components/PageMissing.astro"
+import type { PublicProfile } from "../types/public"
+import { fetchApi, SHARED_CACHE } from "../utils/api"
+import { formatDateRange } from "../utils/dates"
+import { cardFacts, ownerName, plural, profilePath, SITE_URL } from "../utils/publicPages"
+
+const { username = "" } = Astro.params
+const { data, status } = await fetchApi<PublicProfile>(
+  `/public/profile/${encodeURIComponent(username)}`
+)
+
+Astro.response.status = status
+if (data) Astro.response.headers.set("Cache-Control", SHARED_CACHE)
+
+if (data && username !== data.user.username) {
+  // An old name, or other capitals. Temporary, because people can switch back.
+  return new Response(null, {
+    status: 302,
+    headers: {
+      Location: `${profilePath(data.user.username)}${Astro.url.search}`,
+      "Cache-Control": SHARED_CACHE,
+    },
+  })
+}
+
+const user = data?.user
+const name = user ? ownerName(user) : ""
+const lists = plural(data?.trips.length ?? 0, "packing list")
+const links = user
+  ? [
+      { url: user.personal_url, label: "Website" },
+      { url: user.instagram_url, label: "Instagram" },
+      { url: user.youtube_url, label: "YouTube" },
+      { url: user.twitter_url, label: "X" },
+      { url: user.facebook_url, label: "Facebook" },
+      { url: user.snap_url, label: "Snapchat" },
+    ].filter((link) => link.url)
+  : []
+const title = user?.display_name ? `${name} (@${user.username})` : name
+const bio = user?.bio?.replace(/\s+/g, " ")
+const summary = `${lists} on Packstack by ${name}.`
+const description = bio
+  ? `${bio.length > 110 ? `${bio.slice(0, 109).trimEnd()}…` : bio} ${summary}`
+  : `${summary} See the gear they carry and what it weighs.`
+---
+
+{
+  data && user ? (
+    <BaseLayout
+      title={`${title} | Packstack`}
+      description={description}
+      canonical={`${SITE_URL}${profilePath(user.username)}`}
+      image={`${SITE_URL}/og/profile/${encodeURIComponent(user.username)}.png`}
+      noindex={!data.indexable}
+    >
+      <div class="bg-background min-h-screen flex flex-col">
+        <PageHeader />
+        <main class="flex-1 w-full max-w-5xl mx-auto px-4 md:px-8 py-10 md:py-14">
+          <header class="flex flex-col sm:flex-row gap-5 sm:gap-7">
+            <Avatar owner={user} size={104} />
+            <div class="min-w-0">
+              <h1 class="text-3xl font-bold wrap-anywhere">{name}</h1>
+              {user.display_name && <p class="text-label mt-1">@{user.username}</p>}
+              {user.bio && (
+                <p class="mt-4 max-w-2xl whitespace-pre-line wrap-anywhere text-softwhite">{user.bio}</p>
+              )}
+              {links.length > 0 && (
+                <ul class="mt-4 flex flex-wrap gap-x-5 gap-y-2 list-none p-0">
+                  {links.map(({ url, label }) => (
+                    <li>
+                      <a href={url} rel="me nofollow ugc noopener" target="_blank" class="text-sm text-primary hover:text-white transition-colors">
+                        {label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </header>
+
+          <h2 class="text-xl mt-12 mb-5">Packing lists</h2>
+          <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 list-none p-0">
+            {data.trips.map((trip) => {
+              const dates = formatDateRange(trip.start_date, trip.end_date)
+              return (
+                <li>
+                  <a
+                    href={`/lists/${trip.list_path}`}
+                    class="group flex h-full flex-col rounded-lg border border-border bg-surface p-4 no-underline transition-colors hover:border-primary/50"
+                  >
+                    <h3 class="wrap-anywhere group-hover:text-primary transition-colors">{trip.title}</h3>
+                    {trip.location && trip.location !== trip.title && (
+                      <p class="text-sm text-softwhite wrap-anywhere">{trip.location}</p>
+                    )}
+                    {dates && <p class="mt-1 text-xs text-label">{dates}</p>}
+                    <p class="mt-auto pt-4 text-xs text-label">{cardFacts(trip, user).join(" · ")}</p>
+                  </a>
+                </li>
+              )
+            })}
+          </ul>
+        </main>
+        <PageFooter />
+      </div>
+    </BaseLayout>
+  ) : (
+    <PageMissing status={status as 404 | 502} what="Profile" />
+  )
+}

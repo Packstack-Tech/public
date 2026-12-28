@@ -29,7 +29,7 @@ export const ProductName: FC<Props> = ({
 
   if (product_url) {
     return (
-      <a href={product_url} target="_blank" rel="noreferrer">
+      <a href={product_url} target="_blank" rel="nofollow ugc noreferrer">
         {name}
       </a>
     )

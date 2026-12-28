@@ -28,4 +28,6 @@ export type TripInfo = {
   trip: Trip
   packs: Pack[]
   user: UserInfo
+  /** Set while the trip is public: its address is /lists/{list_path}. */
+  list_path?: string | null
 }

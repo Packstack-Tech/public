@@ -1,17 +1,20 @@
 import { useState, useCallback, type FC } from "react"
-import { format } from "date-fns"
 import { Flame, Scale } from "lucide-react"
+import type { Owner } from "../types/public"
 import type { Trip } from "../types/trip"
 import type { UserInfo } from "../types/user"
 import type { Pack, PackItem } from "../types/pack"
 import type { Unit } from "../types/item"
 import { DISTANCE_LABEL } from "../types/consts"
+import { formatDateRange } from "../utils/dates"
 import { computePackWeights } from "../utils/packWeight"
+import { ownerName, profilePath } from "../utils/publicPages"
 import {
   displayDistance,
   displayElevation,
   displayTemperature,
 } from "../utils/tripUnits"
+import { Avatar } from "./Avatar"
 import { WeightBreakdownDialog } from "./WeightBreakdownDialog"
 
 const TERRAIN_OPTIONS = [
@@ -42,14 +45,6 @@ function labelFor(
   return options.find((o) => o.value === value)?.label ?? value
 }
 
-function formatDateRange(start?: string, end?: string) {
-  if (!start) return null
-  const from = format(new Date(start), "MMM dd, yyyy")
-  if (!end) return from
-  const to = format(new Date(end), "MMM dd, yyyy")
-  return from === to ? from : `${from} – ${to}`
-}
-
 function computeAggregateSummary(items: PackItem[], aggregateUnit: Unit) {
   return computePackWeights(items, aggregateUnit)
 }
@@ -57,6 +52,8 @@ function computeAggregateSummary(items: PackItem[], aggregateUnit: Unit) {
 interface Props {
   trip: Trip
   user: UserInfo
+  /** Linked to their profile. Only for public lists; others have no profile. */
+  owner?: Owner
   packs: Pack[] | null
   aggregateUnit: Unit
 }
@@ -64,9 +61,16 @@ interface Props {
 export const TripSidebar: FC<Props> = ({
   trip,
   user,
+  owner,
   packs,
   aggregateUnit,
 }) => {
+  // Public lists go by their title everywhere: on the profile, in search
+  // results and in their address.
+  const [heading, subheading] =
+    owner || !trip.location
+      ? [trip.title, trip.location]
+      : [trip.location, trip.title]
   const elevationLabel = user.unit_distance === "MI" ? "ft" : "m"
 
   // Stored values are canonical metric (km, m, °C); convert to the owner's
@@ -122,10 +126,19 @@ export const TripSidebar: FC<Props> = ({
     <div className="flex flex-col h-full">
       <div className="px-5 pt-5 pb-4 border-b border-border">
         <h1 className="text-lg font-semibold">
-          {trip.location || trip.title}
+          {heading}
         </h1>
-        {trip.location && trip.title !== trip.location && (
-          <p className="text-xs text-label mt-0.5">{trip.title}</p>
+        {subheading && subheading !== heading && (
+          <p className="text-xs text-label mt-0.5">{subheading}</p>
+        )}
+        {owner && (
+          <a
+            href={profilePath(owner.username)}
+            className="mt-3 flex items-center gap-2 text-sm text-softwhite hover:text-white no-underline"
+          >
+            <Avatar owner={owner} size={28} />
+            <span className="truncate">{ownerName(owner)}</span>
+          </a>
         )}
         {trip.notes && <NotesField text={trip.notes} />}
       </div>

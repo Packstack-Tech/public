@@ -1,0 +1,32 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro"
+import PageFooter from "./PageFooter.astro"
+import PageHeader from "./PageHeader.astro"
+
+interface Props {
+  status: 404 | 502
+  /** What was asked for: "Packing list", "Profile" */
+  what: string
+}
+
+const { status, what } = Astro.props
+const missing = status === 404
+const title = missing ? `${what} not found` : "Temporarily unavailable"
+---
+
+<BaseLayout title={`${title} | Packstack`} noindex>
+  <div class="bg-background min-h-screen flex flex-col">
+    <PageHeader />
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 md:px-8 py-20 text-center">
+      <h1 class="text-3xl font-bold mb-3">{title}</h1>
+      <p class="text-softwhite">
+        {
+          missing
+            ? "The address may be wrong, or its owner may have stopped sharing it."
+            : "Something went wrong on our side. Please try again in a moment."
+        }
+      </p>
+    </main>
+    <PageFooter />
+  </div>
+</BaseLayout>

@@ -1,4 +1,5 @@
 import type { Pack } from "../types/pack"
+import type { Owner } from "../types/public"
 import type { Trip } from "../types/trip"
 import type { UserInfo } from "../types/user"
 import { useUnitPreference } from "../hooks/useUnitPreference"
@@ -8,11 +9,12 @@ import { PackingLists } from "./PackingLists"
 interface Props {
   trip: Trip
   user: UserInfo
+  owner?: Owner
   /** Server-fetched; the component never loads data itself. */
   packs: Pack[]
 }
 
-export default function PackPageContent({ trip, user, packs }: Props) {
+export default function PackPageContent({ trip, user, owner, packs }: Props) {
   // Start from the owner's units so the server-rendered numbers match what
   // they entered; the visitor's own saved choice is applied after mount.
   const { system, aggregateUnit, itemUnit, toggleSystem } = useUnitPreference(
@@ -25,6 +27,7 @@ export default function PackPageContent({ trip, user, packs }: Props) {
         <TripSidebar
           trip={trip}
           user={user}
+          owner={owner}
           packs={packs}
           aggregateUnit={aggregateUnit}
         />

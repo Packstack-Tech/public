@@ -1,0 +1,58 @@
+---
+import PackPageContent from "../../components/PackPageContent"
+import BaseLayout from "../../layouts/BaseLayout.astro"
+import PageHeader from "../../components/PageHeader.astro"
+import PageFooter from "../../components/PageFooter.astro"
+import PageMissing from "../../components/PageMissing.astro"
+import type { PublicList } from "../../types/public"
+import { fetchApi, SHARED_CACHE } from "../../utils/api"
+import { listFacts, listIdFromPath, ownerName, SITE_URL } from "../../utils/publicPages"
+
+const { path } = Astro.params
+const id = listIdFromPath(path)
+const { data, status } = id
+  ? await fetchApi<PublicList>(`/public/list/${id}`)
+  : { data: null, status: 404 as const }
+
+Astro.response.status = status
+if (data) Astro.response.headers.set("Cache-Control", SHARED_CACHE)
+
+if (data && path !== data.list_path) {
+  // Temporary, because the title can change back.
+  return new Response(null, {
+    status: 302,
+    headers: {
+      Location: `/lists/${data.list_path}${Astro.url.search}`,
+      "Cache-Control": SHARED_CACHE,
+    },
+  })
+}
+
+const place = data?.trip.location
+---
+
+{
+  data ? (
+    <BaseLayout
+      title={`${data.trip.title} Packing List by ${ownerName(data.user)} | Packstack`}
+      description={`${data.trip.title}: a backpacking gear list${place && place !== data.trip.title ? ` for ${place}` : ""} by ${ownerName(data.user)}. ${listFacts(data).join(", ")}. See every item and its weight.`}
+      canonical={`${SITE_URL}/lists/${data.list_path}`}
+      image={`${SITE_URL}/og/list/${id}.png`}
+      noindex={!data.indexable}
+    >
+      <div class="bg-background min-h-screen flex flex-col">
+        <PageHeader maxWidth="full" />
+        <PackPageContent
+          trip={data.trip}
+          user={data.user}
+          owner={data.user}
+          packs={data.packs}
+          client:load
+        />
+        <PageFooter />
+      </div>
+    </BaseLayout>
+  ) : (
+    <PageMissing status={status as 404 | 502} what="Packing list" />
+  )
+}

@@ -4,9 +4,15 @@ import "../styles/global.css"
 interface Props {
   title: string
   description?: string
+  /** Keep the page out of search engines. */
+  noindex?: boolean
+  /** The page's one true address, when the one requested may differ. */
+  canonical?: string
+  /** Preview image for shared links, 1200x630. */
+  image?: string
 }
 
-const { title, description = "Plan your backpacking trips with Packstack, the gear list builder and base weight tracker built for backpackers. Track every gram, organize by category, and share your setup." } = Astro.props
+const { title, description = "Plan your backpacking trips with Packstack, the gear list builder and base weight tracker built for backpackers. Track every gram, organize by category, and share your setup.", noindex = false, canonical = Astro.url.href, image = "https://packstack.io/packstack-social-image.png" } = Astro.props
 ---
 
 <html lang="en">
@@ -170,18 +176,18 @@ const { title, description = "Plan your backpacking trips with Packstack, the ge
     <!-- iOS Safari Smart App Banner: "Open" if installed, "View" otherwise. Native, dismissible, not an SEO interstitial. -->
     <meta name="apple-itunes-app" content={`app-id=6760873801, app-argument=${Astro.url.href}`} />
     <meta name="generator" content={Astro.generator} />
-    <link rel="canonical" href={Astro.url.href} />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content={Astro.url.href} />
-    <meta property="og:image" content="https://packstack.io/packstack-social-image.png" />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={image} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
-    <meta name="twitter:image" content="https://packstack.io/packstack-social-image.png" />
+    <meta name="twitter:image" content={image} />
     <meta name="description" content={description} />
     <meta name="keywords" content="backpacking packing list, ultralight hiking, gear tracker, pack weight, base weight, gear inventory, hiking gear list, lighterpack alternative" />
     <title>{title}</title>

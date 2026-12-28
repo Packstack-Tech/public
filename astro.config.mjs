@@ -23,6 +23,8 @@ export default defineConfig({
   redirects: {
     "/reviews/footware": "/reviews/footwear",
     "/reviews/footware/[...slug]": "/reviews/footwear/[...slug]",
+    // Some apps encode the @ when a profile link is shared through them.
+    "/%40[username]": { status: 302, destination: "/@[username]" },
     ...reviewRedirects,
   },
   vite: {

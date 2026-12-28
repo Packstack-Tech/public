@@ -12,7 +12,7 @@ const cToF = (c: number) => (c * 9) / 5 + 32
  * shows the exact numbers the owner entered, instead of the raw metric value
  * with an imperial label slapped on it.
  */
-export const displayDistance = (km: number, user: UserInfo): number => {
+export const displayDistance = (km: number, user: Pick<UserInfo, "unit_distance">): number => {
   const value = user.unit_distance === "MI" ? kmToMi(km) : km
   return Math.round(value * 100) / 100
 }

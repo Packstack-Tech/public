@@ -1,44 +1,55 @@
 ---
+// A trip's share link. Public trips have their own page, so this sends visitors
+// there; unlisted ones open here, and stay out of search engines.
 import PackPageContent from "../../components/PackPageContent"
 import BaseLayout from "../../layouts/BaseLayout.astro"
 import PageHeader from "../../components/PageHeader.astro"
 import PageFooter from "../../components/PageFooter.astro"
+import PageMissing from "../../components/PageMissing.astro"
 import type { TripInfo } from "../../types/trip"
-
-const { tripid } = Astro.params
+import { fetchApi, SHARED_CACHE } from "../../utils/api"
 
 // One round trip for header, owner units and the packs, so the whole page
-// renders on the server. Previously the packs were fetched client-side after
-// hydration, which put a second API call behind the JS download.
-const resp = await fetch(`https://api.packstack.io/trip/public/${tripid}`)
-
-if (resp.status === 404) {
-  return new Response("Packing list not found", { status: 404 })
-}
-if (!resp.ok) {
-  return new Response("Packing list temporarily unavailable", { status: 502 })
-}
-
-const data: TripInfo = await resp.json()
-
-// Let Vercel's edge serve repeat visits, but only briefly and never a stale
-// copy: an owner can make a trip private at any time. The API's own cache adds
-// up to 30 seconds, so a change shows within about a minute.
-Astro.response.headers.set(
-  "Cache-Control",
-  "public, max-age=0, s-maxage=30"
+// renders on the server.
+const { data, status } = await fetchApi<TripInfo>(
+  `/trip/public/${encodeURIComponent(Astro.params.tripid ?? "")}`
 )
+
+Astro.response.status = status
+// On every answer: a shared link must never be listed, whatever state it's in.
+Astro.response.headers.set("X-Robots-Tag", "noindex")
+
+if (data) {
+  Astro.response.headers.set("Cache-Control", SHARED_CACHE)
+}
+if (data?.list_path) {
+  // Temporary: the owner can make the trip unlisted again. Without the noindex
+  // header, so search engines pass the link on to the public page.
+  return new Response(null, {
+    status: 302,
+    headers: {
+      Location: `/lists/${data.list_path}${Astro.url.search}`,
+      "Cache-Control": SHARED_CACHE,
+    },
+  })
+}
 ---
 
-<BaseLayout title={`${data.trip.location || data.trip.title} :: Packstack`}>
-  <div class="bg-background min-h-screen flex flex-col">
-    <PageHeader maxWidth="full" />
-    <PackPageContent
-      trip={data.trip}
-      user={data.user}
-      packs={data.packs}
-      client:load
-    />
-    <PageFooter />
-  </div>
-</BaseLayout>
+{
+  data ? (
+    <BaseLayout title={`${data.trip.location || data.trip.title} :: Packstack`} noindex>
+      <div class="bg-background min-h-screen flex flex-col">
+        <PageHeader maxWidth="full" />
+        <PackPageContent
+          trip={data.trip}
+          user={data.user}
+          packs={data.packs}
+          client:load
+        />
+        <PageFooter />
+      </div>
+    </BaseLayout>
+  ) : (
+    <PageMissing status={status as 404 | 502} what="Packing list" />
+  )
+}
